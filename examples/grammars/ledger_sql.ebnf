@@ -1,0 +1,11 @@
+# Scoped read-only analytical SQL grammar for C-Core tool invocation
+query     ::= "SELECT " select_list " FROM " table_ref [" WHERE " predicate] [" GROUP BY " ident] [" LIMIT " limit_int] ";"
+select_list ::= col_expr (", " col_expr)*
+col_expr  ::= ident | agg_fn "(" ident ")"
+agg_fn    ::= "SUM" | "COUNT" | "AVG" | "MIN" | "MAX"
+table_ref ::= "invoices" | "purchase_orders" | "vendor_contracts" | "ledger_entries"
+predicate ::= cond (" AND " cond)*
+cond      ::= ident " = " literal | ident (" >= " | " <= " | " > " | " < ") /[0-9]+/
+literal   ::= "'" /[a-zA-Z0-9_-]{1,32}/ "'" | /[0-9]+/
+limit_int ::= /[1-9][0-9]{0,2}/
+ident     ::= /[a-z][a-z0-9_]{1,24}/

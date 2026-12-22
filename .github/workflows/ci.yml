@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test-matrix:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+        with-numpy: [true, false]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install optional NumPy acceleration
+        if: matrix.with-numpy
+        run: python -m pip install --upgrade pip "numpy>=1.26"
+
+      - name: Run unit, property, gradient, and E2E test suite
+        run: python -m unittest discover -s tests -v
+
+      - name: Run CLI demo & subcommands
+        run: |
+          PYTHONPATH=. python -m cdecode demo
+          PYTHONPATH=. python -m cdecode regex-inspect "^INV-2026-[0-9]{4}$" --json
+
+      - name: Run 5-pillar R&D benchmark suite (NumPy)
+        if: matrix.with-numpy
+        run: |
+          PYTHONPATH=. python -m cdecode bench
+          for ex in examples/*.py; do
+            echo "=== Running $ex ==="
+            PYTHONPATH=. python "$ex"
+          done
